@@ -1,0 +1,3 @@
+"""Simulador de entrevistas com agentes de IA."""
+
+__version__ = "0.1.0"

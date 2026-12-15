@@ -1,0 +1,26 @@
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Dados locais
+*.db
+*.sqlite3
+data/
+uploads/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
