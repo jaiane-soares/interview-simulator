@@ -1,4 +1,4 @@
-# 🎤 Interview Simulator
+# Interview Simulator
 
 Simulador de entrevistas com **agentes de IA**. Um entrevistador conduz a conversa,
 um avaliador (LLM-as-judge) pontua cada resposta contra uma rubrica e um coach gera
