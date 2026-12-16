@@ -2,13 +2,22 @@
 
 from typing import Literal, TypedDict
 
-from interview_sim.schemas import AnswerEvaluation, FinalFeedback, InterviewConfig, Turn
+from interview_sim.schemas import (
+    AnswerEvaluation,
+    FinalFeedback,
+    InterviewConfig,
+    JobProfile,
+    PlannedQuestion,
+    Turn,
+)
 
 Phase = Literal["start", "awaiting_answer", "done"]
 
 
 class InterviewState(TypedDict):
     config: InterviewConfig
+    profile: JobProfile | None
+    plan: list[PlannedQuestion]
     transcript: list[Turn]
     evaluations: list[AnswerEvaluation]
     question_count: int
@@ -20,6 +29,8 @@ class InterviewState(TypedDict):
 def initial_state(config: InterviewConfig) -> InterviewState:
     return InterviewState(
         config=config,
+        profile=None,
+        plan=[],
         transcript=[],
         evaluations=[],
         question_count=0,

@@ -4,8 +4,10 @@ from collections.abc import Sequence
 from typing import Literal
 
 from interview_sim.llm import LLMClient, Message
-from interview_sim.prompts import render_prompt
-from interview_sim.schemas import AnswerEvaluation, InterviewConfig, Persona, Turn
+from interview_sim.prompts import render_prompt, wrap_untrusted
+from interview_sim.schemas import AnswerEvaluation, InterviewConfig, Persona, PlannedQuestion, Turn
+
+PROMPT_NAME = "interviewer_v2"
 
 PERSONA_DESCRIPTIONS: dict[Persona, str] = {
     Persona.FRIENDLY: "caloroso e encorajador, mas ainda profissional",
@@ -26,6 +28,13 @@ def transcript_to_messages(transcript: Sequence[Turn]) -> list[Message]:
     return messages
 
 
+def topic_directive(planned: PlannedQuestion) -> str:
+    return (
+        f"Faça a pergunta sobre o tema «{planned.topic}» (tipo: {planned.kind.value}). "
+        f"Motivo interno, que você NÃO deve revelar: {planned.rationale}"
+    )
+
+
 class Interviewer:
     def __init__(self, llm: LLMClient, model: str) -> None:
         self._llm = llm
@@ -33,13 +42,15 @@ class Interviewer:
 
     def _system(self, config: InterviewConfig, directive: str) -> str:
         return render_prompt(
-            "interviewer_v1",
+            PROMPT_NAME,
             language=config.language,
             role=config.role,
             level=config.level.value,
             persona_description=PERSONA_DESCRIPTIONS[config.persona],
-            job_description=config.job_description or "(não informada)",
-            resume=config.resume or "(não informado)",
+            job_description=wrap_untrusted(
+                "job_description", config.job_description.strip() or "(não informada)"
+            ),
+            resume=wrap_untrusted("resume", config.resume.strip() or "(não informado)"),
             directive=directive,
         )
 
@@ -50,15 +61,27 @@ class Interviewer:
             model=self._model,
         )
 
-    def open(self, config: InterviewConfig) -> str:
+    def open(self, config: InterviewConfig, planned: PlannedQuestion | None = None) -> str:
         directive = "Cumprimente o candidato brevemente e faça a primeira pergunta."
+        if planned is not None:
+            directive = f"Cumprimente o candidato brevemente. {topic_directive(planned)}"
         return self._ask(config, [], directive)
 
-    def next_question(self, config: InterviewConfig, transcript: Sequence[Turn]) -> str:
+    def next_question(
+        self,
+        config: InterviewConfig,
+        transcript: Sequence[Turn],
+        planned: PlannedQuestion | None = None,
+    ) -> str:
         directive = (
             "Reaja brevemente e de forma neutra à última resposta e faça a PRÓXIMA pergunta, "
             "sobre um tema ainda não abordado."
         )
+        if planned is not None:
+            directive = (
+                "Reaja brevemente e de forma neutra à última resposta e passe para a próxima "
+                f"pergunta. {topic_directive(planned)}"
+            )
         return self._ask(config, transcript, directive)
 
     def follow_up(
