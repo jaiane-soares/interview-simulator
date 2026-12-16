@@ -12,6 +12,10 @@ from interview_sim.schemas import (
     Criterion,
     CriterionScore,
     FinalFeedback,
+    JobProfile,
+    PlannedQuestion,
+    QuestionKind,
+    QuestionPlan,
     StudyItem,
 )
 
@@ -68,4 +72,31 @@ class FakeLLM:
             return cast(T, result)
         if schema is FinalFeedback:
             return cast(T, make_feedback())
+        if schema is JobProfile:
+            return cast(
+                T,
+                JobProfile(
+                    role_summary="Engenheiro de IA",
+                    must_have_skills=["Python"],
+                    candidate_strengths=["Experiência com Python"],
+                ),
+            )
+        if schema is QuestionPlan:
+            return cast(
+                T,
+                QuestionPlan(
+                    questions=[
+                        PlannedQuestion(
+                            topic="Sistemas de IA",
+                            kind=QuestionKind.TECHNICAL,
+                            rationale="Avaliar conhecimento técnico",
+                        ),
+                        PlannedQuestion(
+                            topic="Colaboração",
+                            kind=QuestionKind.BEHAVIORAL,
+                            rationale="Avaliar colaboração",
+                        ),
+                    ]
+                ),
+            )
         raise AssertionError(f"Schema inesperado: {schema}")

@@ -5,10 +5,10 @@ Os agentes dependem apenas do protocolo `LLMClient`, então trocar de provedor
 """
 
 from collections.abc import Sequence
-from typing import Literal, Protocol, TypedDict, cast
+from typing import Literal, Protocol, TypedDict
 
-import anthropic
-from anthropic.types import MessageParam, ToolChoiceToolParam, ToolParam
+from google import genai
+from google.genai import types
 from pydantic import BaseModel
 
 
@@ -38,12 +38,24 @@ class LLMClient(Protocol):
     ) -> T: ...
 
 
-class AnthropicLLM:
-    """Implementação do `LLMClient` sobre a API da Anthropic."""
+class GeminiLLM:
+    """Implementação do `LLMClient` sobre a Gemini API."""
 
     def __init__(self, api_key: str | None = None) -> None:
-        # O SDK já faz retry com backoff em erros transitórios (429, 5xx, rede).
-        self._client = anthropic.Anthropic(api_key=api_key or None, max_retries=3)
+        self._client = genai.Client(api_key=api_key or None)
+
+    @staticmethod
+    def _contents(messages: Sequence[Message]) -> list[types.Content]:
+        contents: list[types.Content] = []
+        for message in messages:
+            role: Literal["user", "model"] = "model" if message["role"] == "assistant" else "user"
+            contents.append(
+                types.Content(
+                    role=role,
+                    parts=[types.Part.from_text(text=message["content"])],
+                )
+            )
+        return contents
 
     def generate_text(
         self,
@@ -53,13 +65,17 @@ class AnthropicLLM:
         model: str,
         max_tokens: int = 1024,
     ) -> str:
-        response = self._client.messages.create(
+        response = self._client.models.generate_content(
             model=model,
-            max_tokens=max_tokens,
-            system=system,
-            messages=cast("list[MessageParam]", list(messages)),
+            contents=self._contents(messages),
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                max_output_tokens=max_tokens,
+            ),
         )
-        return "".join(b.text for b in response.content if b.type == "text").strip()
+        if response.text is None:
+            raise ValueError("Gemini did not return text content.")
+        return response.text.strip()
 
     def generate_structured[T: BaseModel](
         self,
@@ -70,22 +86,17 @@ class AnthropicLLM:
         model: str,
         max_tokens: int = 2048,
     ) -> T:
-        """Saída estruturada via tool use forçado: o JSON Schema vem do Pydantic."""
-        tool: ToolParam = {
-            "name": "respond",
-            "description": "Devolve a resposta no formato estruturado exigido.",
-            "input_schema": schema.model_json_schema(),
-        }
-        tool_choice: ToolChoiceToolParam = {"type": "tool", "name": "respond"}
-        response = self._client.messages.create(
+        """Gera JSON conforme o schema Pydantic e valida a resposta."""
+        response = self._client.models.generate_content(
             model=model,
-            max_tokens=max_tokens,
-            system=system,
-            messages=cast("list[MessageParam]", list(messages)),
-            tools=[tool],
-            tool_choice=tool_choice,
+            contents=self._contents(messages),
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                max_output_tokens=max_tokens,
+                response_mime_type="application/json",
+                response_json_schema=schema.model_json_schema(),
+            ),
         )
-        for block in response.content:
-            if block.type == "tool_use":
-                return schema.model_validate(block.input)
-        raise ValueError("O modelo não devolveu saída estruturada.")
+        if response.text is None:
+            raise ValueError("Gemini did not return structured text content.")
+        return schema.model_validate_json(response.text)

@@ -34,6 +34,10 @@ def render_feedback(fb: FinalFeedback) -> None:
 session: InterviewSession | None = st.session_state.get("session")
 
 if session is None:
+    st.warning(
+        "O nível gratuito do Gemini pode usar as entradas para melhorar os produtos do Google. "
+        "Não envie dados pessoais, confidenciais ou sensíveis; use dados fictícios ou anonimizados."
+    )
     with st.form("config"):
         role = st.text_input("Cargo", "Engenheiro de IA")
         level = st.selectbox("Nível", [lv.value for lv in Level], index=1)
@@ -41,21 +45,27 @@ if session is None:
         job = st.text_area("Descrição da vaga (opcional)")
         resume = st.text_area("Currículo (opcional)")
         n = st.slider("Número de perguntas", 1, 10, 5)
+        privacy_acknowledged = st.checkbox(
+            "Confirmo que não enviarei dados pessoais, confidenciais ou sensíveis."
+        )
         submitted = st.form_submit_button("Começar entrevista")
     if submitted:
-        config = InterviewConfig(
-            role=role,
-            level=Level(level),
-            persona=Persona(persona),
-            job_description=job,
-            resume=resume,
-            max_questions=n,
-        )
-        session = InterviewSession(config)
-        with st.spinner("Preparando a entrevista..."):
-            session.start()
-        st.session_state["session"] = session
-        st.rerun()
+        if not privacy_acknowledged:
+            st.error("Confirme a orientação de privacidade antes de iniciar.")
+        else:
+            config = InterviewConfig(
+                role=role,
+                level=Level(level),
+                persona=Persona(persona),
+                job_description=job,
+                resume=resume,
+                max_questions=n,
+            )
+            session = InterviewSession(config)
+            with st.spinner("Preparando a entrevista..."):
+                session.start()
+            st.session_state["session"] = session
+            st.rerun()
 else:
     for turn in session.transcript:
         with st.chat_message("assistant" if turn.role == "interviewer" else "user"):

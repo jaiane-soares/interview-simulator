@@ -5,7 +5,7 @@ from typing import Any
 from interview_sim.config import Settings, get_settings
 from interview_sim.graph.state import InterviewState, initial_state
 from interview_sim.graph.workflow import build_graph
-from interview_sim.llm import AnthropicLLM, LLMClient
+from interview_sim.llm import GeminiLLM, LLMClient
 from interview_sim.schemas import FinalFeedback, InterviewConfig, Turn
 
 
@@ -17,7 +17,7 @@ class InterviewSession:
         settings: Settings | None = None,
     ) -> None:
         settings = settings or get_settings()
-        client: LLMClient = llm or AnthropicLLM(settings.anthropic_api_key)
+        client: LLMClient = llm or GeminiLLM(settings.gemini_api_key)
         self._graph: Any = build_graph(client, settings)
         self.state: InterviewState = initial_state(config)
 

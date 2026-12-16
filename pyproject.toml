@@ -5,7 +5,7 @@ description = "Simulador de entrevistas com agentes de IA que gera feedback estr
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic>=0.40",
+    "google-genai>=2.3.0",
     "langgraph>=0.2",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
@@ -57,6 +57,6 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 pythonpath = ["src"]
 markers = [
-    "llm: testes que chamam a API real (exigem ANTHROPIC_API_KEY)",
+    "llm: testes que chamam a API real (exigem GEMINI_API_KEY)",
 ]
 addopts = "-m 'not llm'"

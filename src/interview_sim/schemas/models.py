@@ -1,3 +1,29 @@
+from enum import StrEnum
+from typing import Literal, Self
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class Level(StrEnum):
+    JUNIOR = "junior"
+    MID = "mid"
+    SENIOR = "senior"
+
+
+class Persona(StrEnum):
+    FRIENDLY = "friendly"
+    STRICT = "strict"
+    BIGTECH = "bigtech"
+    STARTUP = "startup"
+
+
+class Criterion(StrEnum):
+    CLARITY = "clarity"
+    TECHNICAL_DEPTH = "technical_depth"
+    STRUCTURE = "structure"
+    CONCRETE_EXAMPLES = "concrete_examples"
+
+
 class QuestionKind(StrEnum):
     TECHNICAL = "technical"
     BEHAVIORAL = "behavioral"
@@ -11,8 +37,8 @@ class InterviewConfig(BaseModel):
     role: str = Field(description="Cargo da vaga, ex: 'Engenheiro de IA'")
     level: Level = Level.MID
     persona: Persona = Persona.FRIENDLY
-    job_description: str = Field(default="", max_length=MAX_DOC_CHARS)   
-    resume: str = Field(default="", max_length=MAX_DOC_CHARS)            
+    job_description: str = Field(default="", max_length=MAX_DOC_CHARS)
+    resume: str = Field(default="", max_length=MAX_DOC_CHARS)
     max_questions: int = Field(default=5, ge=1, le=15)
     max_followups: int = Field(default=1, ge=0, le=3, description="Follow-ups por pergunta")
     language: str = "pt-BR"
@@ -51,3 +77,52 @@ class QuestionPlan(BaseModel):
     questions: list[PlannedQuestion] = Field(
         description="Perguntas em ordem, sem temas repetidos, alternando técnicas e comportamentais"
     )
+
+
+class CriterionScore(BaseModel):
+    criterion: Criterion
+    score: int = Field(ge=1, le=5)
+    evidence: str
+
+
+class AnswerEvaluation(BaseModel):
+    scores: list[CriterionScore] = Field(min_length=len(Criterion), max_length=len(Criterion))
+    needs_followup: bool = False
+    followup_reason: str = ""
+    injection_suspected: bool = False
+
+    @model_validator(mode="after")
+    def validate_criteria(self) -> Self:
+        criteria = [score.criterion for score in self.scores]
+        if set(criteria) != set(Criterion):
+            raise ValueError("An evaluation must contain exactly one score for each criterion.")
+        return self
+
+    @property
+    def average(self) -> float:
+        return sum(score.score for score in self.scores) / len(self.scores)
+
+
+class CompetencyFeedback(BaseModel):
+    name: str
+    score: int = Field(ge=1, le=5)
+    evidence: list[str] = Field(min_length=1)
+
+
+class StudyItem(BaseModel):
+    topic: str
+    action: str
+
+
+class FinalFeedback(BaseModel):
+    overall_score: float = Field(ge=1, le=5)
+    summary: str
+    competencies: list[CompetencyFeedback]
+    strengths: list[str]
+    improvements: list[str]
+    study_plan: list[StudyItem]
+
+
+class Turn(BaseModel):
+    role: Literal["interviewer", "candidate"]
+    content: str

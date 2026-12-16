@@ -3,7 +3,7 @@ from interview_sim.graph import InterviewSession
 from interview_sim.schemas import InterviewConfig
 from tests.fakes import FakeLLM, make_evaluation
 
-SETTINGS = Settings(anthropic_api_key="test")
+SETTINGS = Settings(gemini_api_key="test")
 
 
 def make_session(llm: FakeLLM, **config: int) -> InterviewSession:
@@ -27,6 +27,27 @@ def test_full_interview_produces_feedback() -> None:
         "candidate",
         "interviewer",
         "candidate",
+    ]
+
+
+def test_planner_extracts_profile_and_applies_planned_questions() -> None:
+    llm = FakeLLM()
+    session = make_session(llm, max_questions=2, max_followups=0)
+    session.state["config"].job_description = "Vaga para Engenheiro de IA"
+    session.state["config"].resume = "Experiência com Python"
+
+    session.start()
+
+    assert session.state["profile"] is not None
+    assert session.state["profile"].must_have_skills == ["Python"]
+    assert [question.topic for question in session.state["plan"]] == [
+        "Sistemas de IA",
+        "Colaboração",
+    ]
+    assert "Sistemas de IA" in llm.text_calls[0]["system"]
+    assert [call["schema"].__name__ for call in llm.structured_calls[:2]] == [
+        "JobProfile",
+        "QuestionPlan",
     ]
 
 
