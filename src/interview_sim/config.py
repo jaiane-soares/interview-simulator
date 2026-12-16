@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     interviewer_model: str = "claude-sonnet-5-5"
     evaluator_model: str = "claude-sonnet-5-5"
+    planner_model: str = "claude-sonnet-5-5"
     coach_model: str = "claude-sonnet-5-5"
 
 
