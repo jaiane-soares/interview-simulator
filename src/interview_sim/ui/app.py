@@ -35,8 +35,8 @@ session: InterviewSession | None = st.session_state.get("session")
 
 if session is None:
     st.warning(
-        "O nível gratuito do Gemini pode usar as entradas para melhorar os produtos do Google. "
-        "Não envie dados pessoais, confidenciais ou sensíveis; use dados fictícios ou anonimizados."
+        "As respostas e o currículo serão enviados ao Ollama Cloud para processamento. "
+        "Evite dados pessoais, confidenciais ou sensíveis; use dados fictícios ou anonimizados."
     )
     with st.form("config"):
         role = st.text_input("Cargo", "Engenheiro de IA")

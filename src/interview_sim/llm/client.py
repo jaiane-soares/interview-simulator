@@ -4,11 +4,11 @@ Os agentes dependem apenas do protocolo `LLMClient`, então trocar de provedor
 (ou usar um fake nos testes) não exige mexer em nenhum agente.
 """
 
+import json
 from collections.abc import Sequence
 from typing import Literal, Protocol, TypedDict
 
-from google import genai
-from google.genai import types
+import httpx
 from pydantic import BaseModel
 
 
@@ -38,24 +38,45 @@ class LLMClient(Protocol):
     ) -> T: ...
 
 
-class GeminiLLM:
-    """Implementação do `LLMClient` sobre a Gemini API."""
+class OllamaCloudLLM:
+    """Implementação do `LLMClient` sobre a API cloud do Ollama."""
 
-    def __init__(self, api_key: str | None = None) -> None:
-        self._client = genai.Client(api_key=api_key or None)
+    def __init__(self, api_key: str, base_url: str = "https://ollama.com/api") -> None:
+        if not api_key.strip():
+            raise ValueError("Configure OLLAMA_API_KEY antes de iniciar uma entrevista.")
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
 
-    @staticmethod
-    def _contents(messages: Sequence[Message]) -> list[types.Content]:
-        contents: list[types.Content] = []
-        for message in messages:
-            role: Literal["user", "model"] = "model" if message["role"] == "assistant" else "user"
-            contents.append(
-                types.Content(
-                    role=role,
-                    parts=[types.Part.from_text(text=message["content"])],
-                )
-            )
-        return contents
+    def _chat(
+        self,
+        *,
+        system: str,
+        messages: Sequence[Message],
+        model: str,
+        max_tokens: int,
+    ) -> str:
+        request_messages = [{"role": "system", "content": system}]
+        request_messages.extend(
+            {"role": message["role"], "content": message["content"]} for message in messages
+        )
+        response = httpx.post(
+            f"{self._base_url}/chat",
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            json={
+                "model": model,
+                "messages": request_messages,
+                "stream": False,
+                "options": {"num_predict": max_tokens},
+            },
+            timeout=120,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        message = payload.get("message") if isinstance(payload, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str):
+            raise ValueError("Ollama Cloud não retornou conteúdo de texto.")
+        return content.strip()
 
     def generate_text(
         self,
@@ -65,17 +86,12 @@ class GeminiLLM:
         model: str,
         max_tokens: int = 1024,
     ) -> str:
-        response = self._client.models.generate_content(
+        return self._chat(
+            system=system,
+            messages=messages,
             model=model,
-            contents=self._contents(messages),
-            config=types.GenerateContentConfig(
-                system_instruction=system,
-                max_output_tokens=max_tokens,
-            ),
+            max_tokens=max_tokens,
         )
-        if response.text is None:
-            raise ValueError("Gemini did not return text content.")
-        return response.text.strip()
 
     def generate_structured[T: BaseModel](
         self,
@@ -86,17 +102,18 @@ class GeminiLLM:
         model: str,
         max_tokens: int = 2048,
     ) -> T:
-        """Gera JSON conforme o schema Pydantic e valida a resposta."""
-        response = self._client.models.generate_content(
-            model=model,
-            contents=self._contents(messages),
-            config=types.GenerateContentConfig(
-                system_instruction=system,
-                max_output_tokens=max_tokens,
-                response_mime_type="application/json",
-                response_json_schema=schema.model_json_schema(),
-            ),
+        """Pede JSON no prompt e valida a resposta; Ollama Cloud não impõe o schema."""
+        json_schema = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        structured_system = (
+            f"{system}\n\n"
+            "Responda somente com um objeto JSON válido que corresponda ao schema abaixo. "
+            "Não inclua markdown, cercas de código nem texto adicional.\n"
+            f"JSON Schema:\n{json_schema}"
         )
-        if response.text is None:
-            raise ValueError("Gemini did not return structured text content.")
-        return schema.model_validate_json(response.text)
+        content = self._chat(
+            system=structured_system,
+            messages=messages,
+            model=model,
+            max_tokens=max_tokens,
+        )
+        return schema.model_validate_json(content)

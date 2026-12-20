@@ -1,3 +1,3 @@
-from interview_sim.llm.client import GeminiLLM, LLMClient, Message
+from interview_sim.llm.client import LLMClient, Message, OllamaCloudLLM
 
-__all__ = ["GeminiLLM", "LLMClient", "Message"]
+__all__ = ["LLMClient", "Message", "OllamaCloudLLM"]
