@@ -34,12 +34,12 @@ Decisões de design ficam em [`docs/adr`](docs/adr).
 ## Destaques técnicos
 
 - **Multi-agente com máquina de estados** (LangGraph), roteamento condicional testado.
-- **Saída estruturada** via JSON Schema, validada com Pydantic.
+- **Saída JSON** orientada por schema Pydantic e validada após a geração.
 - **Rubrica com âncoras de nota** e evidência obrigatória por critério.
 - **Guardrail contra prompt injection**: o avaliador sinaliza tentativas de manipulação
   e o fluxo não recompensa a resposta.
 - **Provedor abstraído** (`LLMClient`): troque o modelo por agente via `.env`.
-- **Gemini API**: usa `gemini-3.8-flash` por padrão, disponível no nível gratuito; limites e disponibilidade podem mudar.
+- **Ollama Cloud**: usa `gemma4:31b` por padrão; modelos e limites dependem da conta Ollama.
 - **Testes determinísticos** com LLM falso (sem rede, sem custo).
 
 ## Como rodar
@@ -48,7 +48,7 @@ Requisitos: Python 3.12+ e [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --all-groups
-cp .env.example .env        # preencha GEMINI_API_KEY
+cp .env.example .env        # preencha OLLAMA_API_KEY
 uv run pre-commit install
 
 # Interface (Streamlit)
@@ -58,11 +58,15 @@ uv run streamlit run src/interview_sim/ui/app.py
 uv run uvicorn interview_sim.api.main:app --reload
 ```
 
-Crie sua chave da Gemini API no [Google AI Studio](https://aistudio.google.com/apikey).
-No nível gratuito, o Google pode usar as entradas para melhorar os produtos e informa que
-dados pessoais, confidenciais ou sensíveis não devem ser enviados. Use dados fictícios ou
-anonimizados; para processar dados reais de candidatos, configure um projeto com faturamento
-e verifique os termos aplicáveis.
+Crie uma chave no [Ollama](https://ollama.com/settings/keys). O endpoint cloud padrão é
+`https://ollama.com/api`; escolha nomes de modelos disponíveis no
+[catálogo cloud](https://ollama.com/search?c=cloud) e configure-os nas variáveis
+`INTERVIEWER_MODEL`, `PLANNER_MODEL`, `EVALUATOR_MODEL` e `COACH_MODEL`.
+
+O currículo e as respostas são enviados ao Ollama Cloud para processamento. Use dados
+fictícios ou anonimizados, especialmente durante testes. A API cloud atualmente não impõe
+JSON Schema: o app pede JSON no prompt e valida a resposta com Pydantic, então uma saída fora
+do formato esperado pode interromper a entrevista.
 
 ## Desenvolvimento
 
