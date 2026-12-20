@@ -82,6 +82,21 @@ Convenção de commits: [Conventional Commits](https://www.conventionalcommits.o
 - [ ] **v0.3** Evals do avaliador (dataset ouro), Langfuse, comparação de modelos
 - [ ] **v0.4** Memória entre sessões, voz, deploy público
 
+## Checklist para fechar o MVP
+
+- [x] Grafo LangGraph com estados e roteamento condicional
+- [x] Entrevistador, avaliador com rubrica e coach
+- [x] Saídas estruturadas validadas com Pydantic
+- [x] Interface Streamlit básica
+- [x] API FastAPI básica com sessões em memória
+- [x] Guardrail contra tentativas de prompt injection
+- [x] Testes determinísticos com LLM falso
+- [x] Workflow de CI com Ruff, mypy e pytest
+- [ ] Upload de currículo em PDF end-to-end na UI e na API
+- [ ] Streaming das respostas da IA (SSE)
+- [x] Corrigir os checks locais de lint e formatação
+- [x] Definir e validar o ambiente de execução com Python 3.12 no Windows
+
 ## Limitações conhecidas
 
 - Sessões vivem em memória (somem ao reiniciar a API).
