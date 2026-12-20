@@ -21,7 +21,7 @@ def test_flow_until_feedback() -> None:
     session = InterviewSession(
         InterviewConfig(role="Dev", max_questions=1, max_followups=0),
         llm=FakeLLM(),
-        settings=Settings(gemini_api_key="test"),
+        settings=Settings(ollama_api_key="test"),
     )
     session.start()
     main._sessions["abc"] = session

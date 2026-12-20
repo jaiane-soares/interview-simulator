@@ -3,7 +3,7 @@ from interview_sim.graph import InterviewSession
 from interview_sim.schemas import InterviewConfig
 from tests.fakes import FakeLLM, make_evaluation
 
-SETTINGS = Settings(gemini_api_key="test")
+SETTINGS = Settings(ollama_api_key="test")
 
 
 def make_session(llm: FakeLLM, **config: int) -> InterviewSession:
