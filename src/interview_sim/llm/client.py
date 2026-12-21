@@ -71,7 +71,7 @@ class OllamaLLM:
                 "stream": False,
                 "options": {"num_predict": max_tokens},
             },
-            timeout=120,
+            timeout=httpx.Timeout(600.0, connect=10.0),
         )
         response.raise_for_status()
         payload = response.json()

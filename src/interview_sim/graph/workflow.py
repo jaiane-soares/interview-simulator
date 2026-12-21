@@ -8,8 +8,8 @@ candidato. Quem chama (a sessão) reinvoca o grafo a cada nova resposta.
                                                        ├─► next_question ─► END
                                                        └─► finalize ──────► END
 
-`plan_interview` extrai o perfil da vaga/currículo e planeja as perguntas. É um
-passo de melhoria: se falhar, a entrevista segue sem plano (perguntas livres).
+`plan_interview` extrai o perfil e planeja perguntas usando documentos da vaga/currículo.
+Sem documentos, essa etapa é ignorada para iniciar diretamente pelo cargo e nível.
 """
 
 import logging
@@ -59,8 +59,10 @@ def build_graph(llm: LLMClient, settings: Settings) -> Any:
 
     def plan_interview(state: InterviewState) -> Update:
         config = state["config"]
+        if not planner.has_documents(config):
+            return {"profile": None, "plan": []}
         try:
-            profile = planner.build_profile(config) if planner.has_documents(config) else None
+            profile = planner.build_profile(config)
             plan = planner.plan(config, profile)
         except Exception:
             logger.exception("Falha ao planejar a entrevista; seguindo sem plano.")

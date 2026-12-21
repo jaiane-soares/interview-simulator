@@ -39,7 +39,7 @@ Decisões de design ficam em [`docs/adr`](docs/adr).
 - **Guardrail contra prompt injection**: o avaliador sinaliza tentativas de manipulação
   e o fluxo não recompensa a resposta.
 - **Provedor abstraído** (`LLMClient`): troque o modelo por agente via `.env`.
-- **Ollama local**: usa `qwen2.5:7b` por padrão; os dados enviados à IA ficam no serviço
+- **Ollama local**: usa `qwen2.5:3b` por padrão; os dados enviados à IA ficam no serviço
   local do Ollama.
 - **Testes determinísticos** com LLM falso (sem rede, sem custo).
 
@@ -49,7 +49,7 @@ Requisitos: Python 3.12+ e [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --all-groups
-ollama pull qwen2.5:7b
+ollama pull qwen2.5:3b
 cp .env.example .env        # a chave não é necessária para o Ollama local
 uv run pre-commit install
 
@@ -60,10 +60,12 @@ uv run streamlit run src/interview_sim/ui/app.py
 uv run uvicorn interview_sim.api.main:app --reload
 ```
 
-Por padrão, o app usa `http://localhost:11434/api` e o modelo local `qwen2.5:7b`.
+Por padrão, o app usa `http://localhost:11434/api` e o modelo local `qwen2.5:3b`.
 O Ollama precisa estar aberto e o modelo baixado. Para usar outro modelo, configure as
 variáveis `INTERVIEWER_MODEL`, `PLANNER_MODEL`, `EVALUATOR_MODEL` e `COACH_MODEL` no `.env`.
 Currículos e respostas são enviados ao serviço local do Ollama para processamento.
+Sem currículo ou descrição da vaga, o planejamento é pulado e a entrevista começa direto
+pelo cargo e nível informados.
 
 ## Desenvolvimento
 
