@@ -38,12 +38,14 @@ class LLMClient(Protocol):
     ) -> T: ...
 
 
-class OllamaCloudLLM:
-    """Implementação do `LLMClient` sobre a API cloud do Ollama."""
+class OllamaLLM:
+    """Implementação do `LLMClient` sobre a API do Ollama local ou cloud."""
 
-    def __init__(self, api_key: str, base_url: str = "https://ollama.com/api") -> None:
-        if not api_key.strip():
-            raise ValueError("Configure OLLAMA_API_KEY antes de iniciar uma entrevista.")
+    def __init__(
+        self,
+        api_key: str = "",
+        base_url: str = "http://localhost:11434/api",
+    ) -> None:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
 
@@ -59,9 +61,10 @@ class OllamaCloudLLM:
         request_messages.extend(
             {"role": message["role"], "content": message["content"]} for message in messages
         )
+        headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key.strip() else {}
         response = httpx.post(
             f"{self._base_url}/chat",
-            headers={"Authorization": f"Bearer {self._api_key}"},
+            headers=headers,
             json={
                 "model": model,
                 "messages": request_messages,
@@ -75,7 +78,7 @@ class OllamaCloudLLM:
         message = payload.get("message") if isinstance(payload, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str):
-            raise ValueError("Ollama Cloud não retornou conteúdo de texto.")
+            raise ValueError("Ollama não retornou conteúdo de texto.")
         return content.strip()
 
     def generate_text(
@@ -102,7 +105,7 @@ class OllamaCloudLLM:
         model: str,
         max_tokens: int = 2048,
     ) -> T:
-        """Pede JSON no prompt e valida a resposta; Ollama Cloud não impõe o schema."""
+        """Pede JSON no prompt e valida a resposta com o schema."""
         json_schema = json.dumps(schema.model_json_schema(), ensure_ascii=False)
         structured_system = (
             f"{system}\n\n"
@@ -117,3 +120,6 @@ class OllamaCloudLLM:
             max_tokens=max_tokens,
         )
         return schema.model_validate_json(content)
+
+
+OllamaCloudLLM = OllamaLLM

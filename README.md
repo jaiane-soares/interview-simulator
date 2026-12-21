@@ -39,7 +39,8 @@ Decisões de design ficam em [`docs/adr`](docs/adr).
 - **Guardrail contra prompt injection**: o avaliador sinaliza tentativas de manipulação
   e o fluxo não recompensa a resposta.
 - **Provedor abstraído** (`LLMClient`): troque o modelo por agente via `.env`.
-- **Ollama Cloud**: usa `gemma4:31b` por padrão; modelos e limites dependem da conta Ollama.
+- **Ollama local**: usa `qwen2.5:7b` por padrão; os dados enviados à IA ficam no serviço
+  local do Ollama.
 - **Testes determinísticos** com LLM falso (sem rede, sem custo).
 
 ## Como rodar
@@ -48,7 +49,8 @@ Requisitos: Python 3.12+ e [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --all-groups
-cp .env.example .env        # preencha OLLAMA_API_KEY
+ollama pull qwen2.5:7b
+cp .env.example .env        # a chave não é necessária para o Ollama local
 uv run pre-commit install
 
 # Interface (Streamlit)
@@ -58,15 +60,10 @@ uv run streamlit run src/interview_sim/ui/app.py
 uv run uvicorn interview_sim.api.main:app --reload
 ```
 
-Crie uma chave no [Ollama](https://ollama.com/settings/keys). O endpoint cloud padrão é
-`https://ollama.com/api`; escolha nomes de modelos disponíveis no
-[catálogo cloud](https://ollama.com/search?c=cloud) e configure-os nas variáveis
-`INTERVIEWER_MODEL`, `PLANNER_MODEL`, `EVALUATOR_MODEL` e `COACH_MODEL`.
-
-O currículo e as respostas são enviados ao Ollama Cloud para processamento. Use dados
-fictícios ou anonimizados, especialmente durante testes. A API cloud atualmente não impõe
-JSON Schema: o app pede JSON no prompt e valida a resposta com Pydantic, então uma saída fora
-do formato esperado pode interromper a entrevista.
+Por padrão, o app usa `http://localhost:11434/api` e o modelo local `qwen2.5:7b`.
+O Ollama precisa estar aberto e o modelo baixado. Para usar outro modelo, configure as
+variáveis `INTERVIEWER_MODEL`, `PLANNER_MODEL`, `EVALUATOR_MODEL` e `COACH_MODEL` no `.env`.
+Currículos e respostas são enviados ao serviço local do Ollama para processamento.
 
 ## Desenvolvimento
 
