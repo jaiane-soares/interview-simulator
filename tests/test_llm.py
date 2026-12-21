@@ -90,7 +90,7 @@ def test_generate_text_works_without_api_key_for_local_ollama(
         llm.generate_text(
             system="System prompt",
             messages=[{"role": "user", "content": "Question"}],
-            model="qwen2.5:7b",
+            model="qwen2.5:3b",
         )
         == "Olá"
     )

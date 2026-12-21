@@ -16,6 +16,8 @@ def test_full_interview_produces_feedback() -> None:
     session = make_session(llm, max_questions=2, max_followups=0)
 
     assert session.start() == "Pergunta 1"
+    assert session.state["plan"] == []
+    assert llm.structured_calls == []
     assert session.answer("resposta 1") == "Pergunta 2"
     assert session.answer("resposta 2") is None
 

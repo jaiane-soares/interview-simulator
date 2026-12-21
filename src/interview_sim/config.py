@@ -8,10 +8,10 @@ class Settings(BaseSettings):
 
     ollama_api_key: str = ""
     ollama_base_url: str = "http://localhost:11434/api"
-    interviewer_model: str = "qwen2.5:7b"
-    evaluator_model: str = "qwen2.5:7b"
-    planner_model: str = "qwen2.5:7b"
-    coach_model: str = "qwen2.5:7b"
+    interviewer_model: str = "qwen2.5:3b"
+    evaluator_model: str = "qwen2.5:3b"
+    planner_model: str = "qwen2.5:3b"
+    coach_model: str = "qwen2.5:3b"
 
 
 def get_settings() -> Settings:
