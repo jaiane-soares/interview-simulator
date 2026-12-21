@@ -22,7 +22,7 @@ def create_llm(
         *,
         headers: dict[str, str],
         json: dict[str, Any],
-        timeout: float,
+        timeout: httpx.Timeout,
     ) -> httpx.Response:
         calls.append({"url": url, "headers": headers, "json": json, "timeout": timeout})
         return httpx.Response(
@@ -74,7 +74,7 @@ def test_generate_text_works_without_api_key_for_local_ollama(
         *,
         headers: dict[str, str],
         json: dict[str, Any],
-        timeout: float,
+        timeout: httpx.Timeout,
     ) -> httpx.Response:
         calls.append({"url": url, "headers": headers, "json": json, "timeout": timeout})
         return httpx.Response(
@@ -96,6 +96,8 @@ def test_generate_text_works_without_api_key_for_local_ollama(
     )
     assert calls[0]["url"] == "http://localhost:11434/api/chat"
     assert calls[0]["headers"] == {}
+    assert calls[0]["timeout"].connect == 10.0
+    assert calls[0]["timeout"].read == 600.0
 
 
 def test_generate_structured_requests_json_and_validates_with_pydantic(
