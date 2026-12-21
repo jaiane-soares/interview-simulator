@@ -4,7 +4,7 @@ import httpx
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from interview_sim.llm.client import OllamaCloudLLM
+from interview_sim.llm.client import OllamaLLM
 
 
 class SampleResponse(BaseModel):
@@ -14,7 +14,7 @@ class SampleResponse(BaseModel):
 def create_llm(
     monkeypatch: pytest.MonkeyPatch,
     response_payload: dict[str, Any],
-) -> tuple[OllamaCloudLLM, list[dict[str, Any]]]:
+) -> tuple[OllamaLLM, list[dict[str, Any]]]:
     calls: list[dict[str, Any]] = []
 
     def fake_post(
@@ -32,7 +32,7 @@ def create_llm(
         )
 
     monkeypatch.setattr("interview_sim.llm.client.httpx.post", fake_post)
-    return OllamaCloudLLM("test-key"), calls
+    return OllamaLLM("test-key", "https://ollama.com/api"), calls
 
 
 def test_generate_text_sends_system_and_conversation_with_auth(
@@ -64,6 +64,40 @@ def test_generate_text_sends_system_and_conversation_with_auth(
     ]
 
 
+def test_generate_text_works_without_api_key_for_local_ollama(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def fake_post(
+        url: str,
+        *,
+        headers: dict[str, str],
+        json: dict[str, Any],
+        timeout: float,
+    ) -> httpx.Response:
+        calls.append({"url": url, "headers": headers, "json": json, "timeout": timeout})
+        return httpx.Response(
+            200,
+            json={"message": {"content": "Olá"}},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr("interview_sim.llm.client.httpx.post", fake_post)
+    llm = OllamaLLM()
+
+    assert (
+        llm.generate_text(
+            system="System prompt",
+            messages=[{"role": "user", "content": "Question"}],
+            model="qwen2.5:7b",
+        )
+        == "Olá"
+    )
+    assert calls[0]["url"] == "http://localhost:11434/api/chat"
+    assert calls[0]["headers"] == {}
+
+
 def test_generate_structured_requests_json_and_validates_with_pydantic(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -91,7 +125,7 @@ def test_generate_text_raises_when_ollama_returns_no_content(
 ) -> None:
     llm, _ = create_llm(monkeypatch, {"message": {}})
 
-    with pytest.raises(ValueError, match="Ollama Cloud não retornou conteúdo de texto"):
+    with pytest.raises(ValueError, match="Ollama não retornou conteúdo de texto"):
         llm.generate_text(
             system="System prompt",
             messages=[{"role": "user", "content": "Question"}],
@@ -111,8 +145,3 @@ def test_generate_structured_rejects_invalid_json_response(
             schema=SampleResponse,
             model="gemma4:31b",
         )
-
-
-def test_client_requires_api_key() -> None:
-    with pytest.raises(ValueError, match="Configure OLLAMA_API_KEY"):
-        OllamaCloudLLM("")

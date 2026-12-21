@@ -55,6 +55,6 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 pythonpath = ["src"]
 markers = [
-    "llm: testes que chamam a API real (exigem OLLAMA_API_KEY)",
+    "llm: testes que chamam a API real (exigem Ollama local e modelo baixado)",
 ]
 addopts = "-m 'not llm'"
