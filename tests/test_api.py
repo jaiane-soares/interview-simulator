@@ -19,7 +19,7 @@ def test_unknown_session_returns_404() -> None:
 
 def test_flow_until_feedback() -> None:
     session = InterviewSession(
-        InterviewConfig(role="Dev", max_questions=1, max_followups=0),
+        InterviewConfig(role="Dev", max_questions=1),
         llm=FakeLLM(),
         settings=Settings(ollama_api_key="test"),
     )

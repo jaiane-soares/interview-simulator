@@ -69,6 +69,7 @@ class OllamaLLM:
                 "model": model,
                 "messages": request_messages,
                 "stream": False,
+                "keep_alive": "30m",
                 "options": {"num_predict": max_tokens},
             },
             timeout=httpx.Timeout(600.0, connect=10.0),

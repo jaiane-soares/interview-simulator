@@ -56,6 +56,7 @@ def test_generate_text_sends_system_and_conversation_with_auth(
     assert call["headers"] == {"Authorization": "Bearer test-key"}
     assert call["json"]["model"] == "gemma4:31b"
     assert call["json"]["stream"] is False
+    assert call["json"]["keep_alive"] == "30m"
     assert call["json"]["options"] == {"num_predict": 50}
     assert [message["role"] for message in call["json"]["messages"]] == [
         "system",
@@ -96,6 +97,7 @@ def test_generate_text_works_without_api_key_for_local_ollama(
     )
     assert calls[0]["url"] == "http://localhost:11434/api/chat"
     assert calls[0]["headers"] == {}
+    assert calls[0]["json"]["keep_alive"] == "30m"
     assert calls[0]["timeout"].connect == 10.0
     assert calls[0]["timeout"].read == 600.0
 

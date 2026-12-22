@@ -1,8 +1,7 @@
 # Interview Simulator
 
-Simulador de entrevistas com **agentes de IA**. Um entrevistador conduz a conversa,
-um avaliador (LLM-as-judge) pontua cada resposta contra uma rubrica e um coach gera
-um **feedback final estruturado** com evidências, pontos fortes e plano de estudo.
+Simulador de entrevistas com roteiros revisados por cargo e nível. Ao final, a IA avalia
+a entrevista e gera um **feedback estruturado** com evidências, pontos fortes e plano de estudo.
 
 > Status: **v0.1 (MVP)**. Veja o [roadmap](#roadmap).
 
@@ -10,37 +9,33 @@ um **feedback final estruturado** com evidências, pontos fortes e plano de estu
 
 ```mermaid
 flowchart TD
-    S([START]) -->|início| P[plan_interview<br/>Agente planejador]
-    P --> O[open_interview<br/>Agente entrevistador]
-    S -->|resposta do candidato| E[evaluate_answer<br/>Agente avaliador]
-    E -->|resposta vaga| F[follow_up]
-    E -->|ok| N[next_question]
-    E -->|limite de perguntas| Z[finalize<br/>Agente coach]
+    S([START]) --> O[open_interview<br/>Pergunta do guia Markdown]
+    S -->|resposta do candidato| N[next_question<br/>Pergunta do guia Markdown]
+    S -->|última resposta| Z[finalize<br/>Avaliação e feedback por IA]
     O --> X([aguarda candidato])
-    F --> X
     N --> X
     Z --> D([feedback final])
 ```
 
-| Agente | Responsabilidade | Prompt |
+| Componente | Responsabilidade | Fonte |
 |---|---|---|
-| Planejador | Extrai o perfil da vaga/currículo e organiza as perguntas | `prompts/profile_extractor_v1.md`, `prompts/question_planner_v1.md` |
-| Entrevistador | Conduz a conversa, adapta persona e nível | `prompts/interviewer_v2.md` |
-| Avaliador | Pontua cada resposta (rubrica de 4 critérios, saída estruturada) | `prompts/evaluator_v1.md` |
-| Coach | Consolida tudo no feedback final com evidências | `prompts/coach_v1.md` |
+| Banco de perguntas | Seleciona roteiro pelo cargo e nível | `knowledge/levels/*.md` |
+| Avaliador e coach | Avalia a transcrição completa uma vez ao final e gera feedback com evidências | `prompts/coach_v1.md` |
 
 Decisões de design ficam em [`docs/adr`](docs/adr).
 
 ## Destaques técnicos
 
-- **Multi-agente com máquina de estados** (LangGraph), roteamento condicional testado.
+- **Máquina de estados** (LangGraph): respostas não aguardam inferência do modelo.
 - **Saída JSON** orientada por schema Pydantic e validada após a geração.
 - **Rubrica com âncoras de nota** e evidência obrigatória por critério.
-- **Guardrail contra prompt injection**: o avaliador sinaliza tentativas de manipulação
-  e o fluxo não recompensa a resposta.
-- **Provedor abstraído** (`LLMClient`): troque o modelo por agente via `.env`.
+- **Guardrail contra prompt injection**: a transcrição é tratada como dado não confiável
+  durante a avaliação final.
+- **Provedor abstraído** (`LLMClient`): configure o modelo do feedback final via `.env`.
 - **Ollama local**: usa `qwen2.5:3b` por padrão; os dados enviados à IA ficam no serviço
   local do Ollama.
+- **Perguntas revisadas por cargo e nível**: sem avaliação ou aprofundamentos gerados entre
+  respostas; o modelo avalia a entrevista e gera o feedback uma única vez no final.
 - **Testes determinísticos** com LLM falso (sem rede, sem custo).
 
 ## Como rodar
@@ -61,11 +56,11 @@ uv run uvicorn interview_sim.api.main:app --reload
 ```
 
 Por padrão, o app usa `http://localhost:11434/api` e o modelo local `qwen2.5:3b`.
-O Ollama precisa estar aberto e o modelo baixado. Para usar outro modelo, configure as
-variáveis `INTERVIEWER_MODEL`, `PLANNER_MODEL`, `EVALUATOR_MODEL` e `COACH_MODEL` no `.env`.
-Currículos e respostas são enviados ao serviço local do Ollama para processamento.
-Sem currículo ou descrição da vaga, o planejamento é pulado e a entrevista começa direto
-pelo cargo e nível informados.
+O Ollama precisa estar aberto e o modelo baixado. Currículos e respostas são enviados ao
+serviço local para avaliação e feedback. As perguntas são recuperadas deterministicamente
+dos guias Markdown em `src/interview_sim/knowledge/levels` conforme o cargo e nível. A IA
+ainda pode levar tempo no encerramento ou cometer erros; os guias evitam perguntas
+improvisadas, mas não eliminam totalmente alucinações.
 
 ## Desenvolvimento
 

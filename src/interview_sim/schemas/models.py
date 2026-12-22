@@ -10,6 +10,11 @@ class Level(StrEnum):
     SENIOR = "senior"
 
 
+class JobRole(StrEnum):
+    AI_ENGINEER = "Engenheiro de IA"
+    SOFTWARE_ENGINEER = "Engenheiro de software"
+
+
 class Persona(StrEnum):
     FRIENDLY = "friendly"
     STRICT = "strict"
@@ -39,8 +44,7 @@ class InterviewConfig(BaseModel):
     persona: Persona = Persona.FRIENDLY
     job_description: str = Field(default="", max_length=MAX_DOC_CHARS)
     resume: str = Field(default="", max_length=MAX_DOC_CHARS)
-    max_questions: int = Field(default=5, ge=1, le=15)
-    max_followups: int = Field(default=1, ge=0, le=3, description="Follow-ups por pergunta")
+    max_questions: int = Field(default=5, ge=1, le=10)
     language: str = "pt-BR"
 
 
