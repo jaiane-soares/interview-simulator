@@ -5,6 +5,7 @@ from typing import Any
 from interview_sim.config import Settings, get_settings
 from interview_sim.graph.state import InterviewState, initial_state
 from interview_sim.graph.workflow import build_graph
+from interview_sim.knowledge import retrieve_guide, retrieve_questions
 from interview_sim.llm import LLMClient, OllamaLLM
 from interview_sim.schemas import FinalFeedback, InterviewConfig, Turn
 
@@ -21,7 +22,9 @@ class InterviewSession:
             settings.ollama_api_key,
             settings.ollama_base_url,
         )
-        self._graph: Any = build_graph(client, settings)
+        knowledge_context = retrieve_guide(config.level, config.role)
+        questions = retrieve_questions(config.level, config.role)
+        self._graph: Any = build_graph(client, settings, knowledge_context, questions)
         self.state: InterviewState = initial_state(config)
 
     @property

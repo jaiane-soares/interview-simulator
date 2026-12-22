@@ -25,3 +25,5 @@ def test_evaluation_requires_each_criterion_exactly_once() -> None:
 def test_config_limits() -> None:
     with pytest.raises(ValidationError):
         InterviewConfig(role="Dev", max_questions=0)
+    with pytest.raises(ValidationError):
+        InterviewConfig(role="Dev", max_questions=11)

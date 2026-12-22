@@ -8,9 +8,10 @@ NO_DOCUMENT = "(não informado)"
 
 
 class Planner:
-    def __init__(self, llm: LLMClient, model: str) -> None:
+    def __init__(self, llm: LLMClient, model: str, knowledge_context: str = "") -> None:
         self._llm = llm
         self._model = model
+        self._knowledge_context = knowledge_context
 
     @staticmethod
     def has_documents(config: InterviewConfig) -> bool:
@@ -22,6 +23,7 @@ class Planner:
             role=config.role,
             level=config.level.value,
             language=config.language,
+            knowledge_context=self._knowledge_context,
         )
         content = (
             wrap_untrusted("job_description", config.job_description.strip() or NO_DOCUMENT)
@@ -42,6 +44,7 @@ class Planner:
             level=config.level.value,
             language=config.language,
             n=str(config.max_questions),
+            knowledge_context=self._knowledge_context,
         )
         profile_json = profile.model_dump_json(indent=2) if profile else "{}"
         plan = self._llm.generate_structured(

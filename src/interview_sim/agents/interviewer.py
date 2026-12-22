@@ -36,9 +36,10 @@ def topic_directive(planned: PlannedQuestion) -> str:
 
 
 class Interviewer:
-    def __init__(self, llm: LLMClient, model: str) -> None:
+    def __init__(self, llm: LLMClient, model: str, knowledge_context: str = "") -> None:
         self._llm = llm
         self._model = model
+        self._knowledge_context = knowledge_context
 
     def _system(self, config: InterviewConfig, directive: str) -> str:
         return render_prompt(
@@ -46,6 +47,7 @@ class Interviewer:
             language=config.language,
             role=config.role,
             level=config.level.value,
+            knowledge_context=self._knowledge_context,
             persona_description=PERSONA_DESCRIPTIONS[config.persona],
             job_description=wrap_untrusted(
                 "job_description", config.job_description.strip() or "(não informada)"
@@ -59,10 +61,11 @@ class Interviewer:
             system=self._system(config, directive),
             messages=transcript_to_messages(transcript),
             model=self._model,
+            max_tokens=96,
         )
 
     def open(self, config: InterviewConfig, planned: PlannedQuestion | None = None) -> str:
-        directive = "Cumprimente o candidato brevemente e faça a primeira pergunta."
+        directive = "Faça diretamente a primeira pergunta, sem introdução ou cumprimento."
         if planned is not None:
             directive = f"Cumprimente o candidato brevemente. {topic_directive(planned)}"
         return self._ask(config, [], directive)

@@ -54,7 +54,14 @@ class FakeLLM:
         model: str,
         max_tokens: int = 1024,
     ) -> str:
-        self.text_calls.append({"system": system, "messages": list(messages), "model": model})
+        self.text_calls.append(
+            {
+                "system": system,
+                "messages": list(messages),
+                "model": model,
+                "max_tokens": max_tokens,
+            }
+        )
         return f"Pergunta {len(self.text_calls)}"
 
     def generate_structured[T: BaseModel](
@@ -66,7 +73,9 @@ class FakeLLM:
         model: str,
         max_tokens: int = 2048,
     ) -> T:
-        self.structured_calls.append({"schema": schema, "messages": list(messages)})
+        self.structured_calls.append(
+            {"schema": schema, "messages": list(messages), "system": system}
+        )
         if schema is AnswerEvaluation:
             result = self._evaluations.pop(0) if self._evaluations else make_evaluation()
             return cast(T, result)
